@@ -454,8 +454,108 @@ a:hover {
 
 .feature-description {
   color: var(--gray-600);
-  line-height: 1.7;
-  margin-bottom: 0;
+  line-height: 1.7;  margin-bottom: 0;
+}
+
+/* ============================================
+   Next Cleanup Location Section
+   ============================================ */
+.next-cleanup {
+  padding: var(--space-20) 0;
+  background: linear-gradient(135deg, var(--white) 0%, var(--ocean-foam) 100%);
+}
+
+.cleanup-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-16);
+  align-items: start;
+}
+
+.cleanup-card {
+  background: var(--white);
+  padding: var(--space-8);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--gray-200);
+  height: fit-content;
+}
+
+.cleanup-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.cleanup-icon {
+  font-size: var(--text-2xl);
+  color: var(--coral-accent);
+}
+
+.cleanup-location {
+  font-size: var(--text-2xl);
+  color: var(--gray-900);
+  margin: 0;
+}
+
+.cleanup-meta {
+  margin-bottom: var(--space-6);
+}
+
+.cleanup-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  color: var(--gray-600);
+}
+
+.cleanup-item i {
+  color: var(--ocean-primary);
+  width: 20px;
+}
+
+.cleanup-description {
+  color: var(--gray-700);
+  line-height: 1.6;
+  margin-bottom: var(--space-6);
+}
+
+.cleanup-actions {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.map-container {
+  position: relative;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--gray-200);
+}
+
+.map-container iframe {
+  display: block;
+  border-radius: var(--radius-2xl);
+}
+
+.map-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--ocean-primary);
+  color: var(--white);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.map-caption i {
+  color: var(--sand-warm);
 }
 
 /* ============================================
@@ -772,10 +872,28 @@ a:hover {
   .hero-actions {
     justify-content: center;
   }
-
   /* Features */
   .features-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Next Cleanup */
+  .cleanup-info {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .cleanup-actions {
+    flex-direction: column;
+  }
+
+  .cleanup-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .map-container iframe {
+    height: 300px;
   }
 
   /* Steps */

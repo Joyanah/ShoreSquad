@@ -715,10 +715,9 @@ class ShoreSquadApp {
       this.interactiveFeatures = new InteractiveFeatures();
       this.performanceOptimizer = new PerformanceOptimizer();
       this.accessibilityManager = new AccessibilityManager();
-      this.weatherService = new WeatherService();
-
-      // Add hero button interactions
+      this.weatherService = new WeatherService();      // Add hero button interactions
       this.initHeroButtons();
+      this.initCleanupButtons();
       
       console.log('🌊 ShoreSquad app initialized successfully!');
     } catch (error) {
