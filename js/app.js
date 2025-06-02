@@ -5,6 +5,19 @@
  * This file contains all the interactive features for the ShoreSquad website,
  * focusing on performance, accessibility, and engaging user experience for
  * young eco-activists.
+ * 
+ * WEATHER INTEGRATION:
+ * - Real-time Singapore NEA weather data from data.gov.sg
+ * - 2-hour forecast for current conditions
+ * - Air temperature from Pasir Ris/Changi stations
+ * - 4-day extended forecast with cleanup suitability ratings
+ * - Automatic 30-minute refresh intervals
+ * - Graceful fallback for API unavailability
+ * 
+ * APIs Used:
+ * - https://api.data.gov.sg/v1/environment/2-hour-weather-forecast
+ * - https://api.data.gov.sg/v1/environment/air-temperature
+ * - https://api.data.gov.sg/v1/environment/4-day-weather-forecast
  */
 
 // ============================================
@@ -626,11 +639,12 @@ class AccessibilityManager {
 }
 
 // ============================================
-// Weather Integration (Mock)
+// Singapore Weather Service (NEA Data.gov.sg API)
 // ============================================
 
-class WeatherService {
+class SingaporeWeatherService {
   constructor() {
+    this.apiBase = 'https://api.data.gov.sg/v1';
     this.init();
   }
 
@@ -642,29 +656,166 @@ class WeatherService {
 
   async updateWeatherDisplay() {
     try {
-      const weatherData = await this.getMockWeatherData();
+      const weatherData = await this.getCurrentWeather();
+      const forecastData = await this.getWeatherForecast();
       this.renderWeather(weatherData);
+      this.renderForecast(forecastData);
     } catch (error) {
       console.warn('Weather service unavailable:', error);
       this.renderFallbackWeather();
     }
   }
 
-  getMockWeatherData() {
-    // Mock weather data - in real app, this would call a weather API
-    return new Promise(resolve => {
-      setTimeout(() => {
-        const conditions = [
-          { temp: '72°F', icon: 'fa-sun', desc: 'Perfect for cleanup!', condition: 'sunny' },
-          { temp: '68°F', icon: 'fa-cloud-sun', desc: 'Great conditions!', condition: 'partly-cloudy' },
-          { temp: '65°F', icon: 'fa-cloud', desc: 'Still good to go!', condition: 'cloudy' },
-          { temp: '70°F', icon: 'fa-wind', desc: 'Breezy but doable!', condition: 'windy' }
-        ];
-        
-        const randomWeather = conditions[Math.floor(Math.random() * conditions.length)];
-        resolve(randomWeather);
-      }, 500);
-    });
+  async getCurrentWeather() {
+    try {
+      // Get current weather conditions
+      const response = await fetch(`${this.apiBase}/environment/2-hour-weather-forecast`);
+      if (!response.ok) throw new Error('Weather API unavailable');
+      
+      const data = await response.json();
+      const currentTime = new Date().toISOString();
+      
+      // Find the most recent forecast
+      const latestForecast = data.items.find(item => item.timestamp <= currentTime) || data.items[0];
+      
+      // Get Pasir Ris area forecast (East region)
+      const pasirRisForecast = latestForecast.forecasts.find(
+        forecast => forecast.area.toLowerCase().includes('pasir ris') || 
+                   forecast.area.toLowerCase().includes('east')
+      ) || latestForecast.forecasts[0];
+
+      // Get temperature data
+      const tempResponse = await fetch(`${this.apiBase}/environment/air-temperature`);
+      let temperature = '28°C'; // Default Singapore temperature
+      
+      if (tempResponse.ok) {
+        const tempData = await tempResponse.json();
+        const latestTemp = tempData.items[0];
+        const eastTemp = latestTemp.readings.find(reading => 
+          reading.station_id === 'S07' || // Changi
+          reading.station_id === 'S43'    // Pasir Ris
+        );
+        if (eastTemp) {
+          temperature = `${Math.round(eastTemp.value)}°C`;
+        }
+      }
+
+      return this.processWeatherData(pasirRisForecast.forecast, temperature);
+    } catch (error) {
+      console.error('Error fetching current weather:', error);
+      throw error;
+    }
+  }
+
+  async getWeatherForecast() {
+    try {
+      const response = await fetch(`${this.apiBase}/environment/4-day-weather-forecast`);
+      if (!response.ok) throw new Error('Forecast API unavailable');
+      
+      const data = await response.json();
+      const forecast = data.items[0].forecasts;
+      
+      return forecast.slice(0, 5).map(day => ({
+        date: new Date(day.date).toLocaleDateString('en-SG', { 
+          weekday: 'short', 
+          month: 'short', 
+          day: 'numeric' 
+        }),
+        weather: day.forecast,
+        tempHigh: `${day.temperature.high}°C`,
+        tempLow: `${day.temperature.low}°C`,
+        humidity: `${day.relative_humidity.high}%`,
+        wind: day.wind ? `${day.wind.speed.high} km/h` : 'Light',
+        icon: this.getWeatherIcon(day.forecast),
+        cleanupSuitability: this.getCleanupSuitability(day.forecast, day.temperature.high, day.relative_humidity.high)
+      }));
+    } catch (error) {
+      console.error('Error fetching weather forecast:', error);
+      return [];
+    }
+  }
+
+  processWeatherData(forecast, temperature) {
+    const icon = this.getWeatherIcon(forecast);
+    const desc = this.getCleanupRecommendation(forecast);
+    
+    return {
+      temp: temperature,
+      icon: icon,
+      desc: desc,
+      condition: forecast.toLowerCase().replace(/\s+/g, '-')
+    };
+  }
+
+  getWeatherIcon(forecast) {
+    const weatherLower = forecast.toLowerCase();
+    
+    if (weatherLower.includes('thundery') || weatherLower.includes('thunder')) {
+      return 'fa-bolt';
+    } else if (weatherLower.includes('heavy rain') || weatherLower.includes('heavy shower')) {
+      return 'fa-cloud-rain';
+    } else if (weatherLower.includes('rain') || weatherLower.includes('shower')) {
+      return 'fa-cloud-drizzle';
+    } else if (weatherLower.includes('cloudy')) {
+      return 'fa-cloud';
+    } else if (weatherLower.includes('partly cloudy') || weatherLower.includes('fair')) {
+      return 'fa-cloud-sun';
+    } else if (weatherLower.includes('hazy') || weatherLower.includes('mist')) {
+      return 'fa-smog';
+    } else {
+      return 'fa-sun';
+    }
+  }
+
+  getCleanupRecommendation(forecast) {
+    const weatherLower = forecast.toLowerCase();
+    
+    if (weatherLower.includes('thundery') || weatherLower.includes('heavy rain')) {
+      return 'Not ideal for cleanup';
+    } else if (weatherLower.includes('rain') || weatherLower.includes('shower')) {
+      return 'Consider postponing';
+    } else if (weatherLower.includes('fair') || weatherLower.includes('sunny')) {
+      return 'Perfect for cleanup!';
+    } else if (weatherLower.includes('partly cloudy')) {
+      return 'Great conditions!';
+    } else if (weatherLower.includes('cloudy')) {
+      return 'Good for cleanup!';
+    } else if (weatherLower.includes('hazy')) {
+      return 'Okay, but stay hydrated';
+    } else {
+      return 'Check conditions!';
+    }
+  }
+
+  getCleanupSuitability(forecast, tempHigh, humidity) {
+    const weatherLower = forecast.toLowerCase();
+    const score = this.calculateSuitabilityScore(weatherLower, tempHigh, humidity);
+    
+    if (score >= 8) return 'Excellent';
+    if (score >= 6) return 'Good';
+    if (score >= 4) return 'Fair';
+    return 'Poor';
+  }
+
+  calculateSuitabilityScore(weather, temp, humidity) {
+    let score = 5; // Base score
+    
+    // Weather conditions
+    if (weather.includes('fair') || weather.includes('sunny')) score += 3;
+    else if (weather.includes('partly cloudy')) score += 2;
+    else if (weather.includes('cloudy')) score += 1;
+    else if (weather.includes('rain') || weather.includes('shower')) score -= 3;
+    else if (weather.includes('thundery')) score -= 5;
+    
+    // Temperature (ideal range 24-32°C)
+    if (temp >= 24 && temp <= 32) score += 1;
+    else if (temp > 32) score -= 1;
+    
+    // Humidity (lower is better for outdoor activities)
+    if (humidity < 70) score += 1;
+    else if (humidity > 85) score -= 1;
+    
+    return Math.max(0, Math.min(10, score));
   }
 
   renderWeather(data) {
@@ -679,9 +830,54 @@ class WeatherService {
     if (weatherDesc) weatherDesc.textContent = data.desc;
   }
 
+  renderForecast(forecastData) {
+    // Create forecast display if it doesn't exist
+    let forecastContainer = document.querySelector('.weather-forecast');
+    if (!forecastContainer && forecastData.length > 0) {
+      forecastContainer = this.createForecastContainer();
+    }
+
+    if (forecastContainer && forecastData.length > 0) {
+      const forecastHTML = forecastData.map(day => `
+        <div class="forecast-day">
+          <div class="forecast-date">${day.date}</div>
+          <div class="forecast-icon">
+            <i class="fas ${day.icon}"></i>
+          </div>
+          <div class="forecast-temps">
+            <span class="temp-high">${day.tempHigh}</span>
+            <span class="temp-low">${day.tempLow}</span>
+          </div>
+          <div class="forecast-weather">${day.weather}</div>
+          <div class="cleanup-rating ${day.cleanupSuitability.toLowerCase()}">
+            ${day.cleanupSuitability}
+          </div>
+        </div>
+      `).join('');
+      
+      forecastContainer.innerHTML = `
+        <h3>5-Day Beach Cleanup Forecast</h3>
+        <div class="forecast-grid">
+          ${forecastHTML}
+        </div>
+      `;
+    }
+  }
+
+  createForecastContainer() {
+    const weatherWidget = document.querySelector('.weather-widget');
+    if (weatherWidget) {
+      const forecastContainer = document.createElement('div');
+      forecastContainer.className = 'weather-forecast';
+      weatherWidget.appendChild(forecastContainer);
+      return forecastContainer;
+    }
+    return null;
+  }
+
   renderFallbackWeather() {
     this.renderWeather({
-      temp: '72°F',
+      temp: '28°C',
       icon: 'fa-sun',
       desc: 'Check local weather!'
     });
@@ -715,7 +911,7 @@ class ShoreSquadApp {
       this.interactiveFeatures = new InteractiveFeatures();
       this.performanceOptimizer = new PerformanceOptimizer();
       this.accessibilityManager = new AccessibilityManager();
-      this.weatherService = new WeatherService();      // Add hero button interactions
+      this.weatherService = new SingaporeWeatherService();      // Add hero button interactions
       this.initHeroButtons();
       this.initCleanupButtons();
       

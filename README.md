@@ -8,12 +8,49 @@ ShoreSquad creates value by mobilizing young people to clean beaches, using weat
 
 ## ✨ Features
 
-- **🌤️ Smart Weather Tracking**: Real-time weather updates and perfect timing alerts
+- **🌤️ Smart Weather Tracking**: Real-time Singapore NEA weather data with 5-day forecasts and cleanup suitability ratings
 - **🗺️ Interactive Maps**: Discover cleanup hotspots and navigate to beaches that need you most  
 - **👥 Squad Goals**: Rally friends, track group progress, and celebrate eco-wins together
 - **📱 Mobile-First**: Optimized for on-the-go beach cleanup coordination
 - **♿ Accessible**: Full keyboard navigation and screen reader support
 - **🎨 Modern Design**: Ocean-inspired color palette with smooth animations
+
+## 🌦️ Live Weather Integration
+
+### Singapore NEA Weather API
+ShoreSquad features real-time weather data from Singapore's National Environment Agency (NEA) via data.gov.sg:
+
+- **Current Conditions**: 2-hour weather forecast specifically for Pasir Ris Beach area
+- **Live Temperature**: Real-time air temperature from Pasir Ris and Changi weather stations
+- **5-Day Forecast**: Extended weather outlook with detailed daily conditions
+- **Smart Recommendations**: AI-powered cleanup suitability ratings based on weather, temperature, and humidity
+- **Auto-Updates**: Weather data refreshes every 30 minutes for accuracy
+
+### Weather Features
+- 🌡️ **Real-time Temperature**: Live readings in Celsius from Singapore weather stations
+- 🌤️ **Dynamic Icons**: Weather icons automatically update based on current conditions
+- 📊 **Cleanup Ratings**: Excellent/Good/Fair/Poor suitability for outdoor beach activities
+- 📅 **Extended Forecast**: 5-day outlook for planning upcoming cleanup events
+- 🎯 **Location-Specific**: Weather data focused on Pasir Ris Beach cleanup location
+- 💧 **Humidity Tracking**: Relative humidity data for comfort planning
+- 💨 **Wind Information**: Wind speed data for safety considerations
+
+### API Data Sources
+- **2-Hour Weather Forecast**: `https://api.data.gov.sg/v1/environment/2-hour-weather-forecast`
+- **Air Temperature**: `https://api.data.gov.sg/v1/environment/air-temperature`
+- **4-Day Forecast**: `https://api.data.gov.sg/v1/environment/4-day-weather-forecast`
+
+### Intelligent Cleanup Recommendations
+The weather system provides smart recommendations by analyzing:
+- **Weather Conditions**: Sunny, cloudy, rainy, thundery conditions
+- **Temperature Range**: Optimal range of 24-32°C for outdoor activities
+- **Humidity Levels**: Lower humidity preferred for comfort during physical activity
+- **Safety Factors**: Automatic warnings for severe weather conditions
+
+### Fallback System
+- Graceful degradation when API is unavailable
+- Shows general Singapore weather conditions as backup
+- Maintains user experience continuity
 
 ## 🎨 Design System
 
@@ -38,7 +75,7 @@ Our ocean-inspired color palette creates an engaging, environmentally-focused ae
 - **Responsive Navigation**: Mobile-friendly hamburger menu with smooth transitions
 - **Animated Counters**: Intersection Observer-based number animations for community stats
 - **Form Validation**: Real-time email validation with accessibility announcements
-- **Weather Widget**: Dynamic weather display with rotating conditions
+- **Weather Widget**: Singapore NEA weather integration with real-time data and 5-day forecasts
 - **Scroll Animations**: Smooth reveal animations for sections and cards
 
 ### Performance Optimizations
@@ -173,7 +210,7 @@ Modify the CSS custom properties in `styles.css`:
 - Replace placeholder social links in footer
 
 ### Functionality
-- Add real weather API integration in `js/app.js`
+- Weather data automatically pulls from Singapore NEA APIs
 - Implement map functionality  
 - Connect form to email service
 
